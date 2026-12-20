@@ -379,7 +379,7 @@ s32 tic_cart_save(const tic_cartridge* cart, u8* buffer)
     {
         ptr = cart->binary.data;
         s32 remaining = cart->binary.size;
-        for(s32 i = cart->binary.size / TIC_BANK_SIZE; i >= 0; --i, ptr += TIC_BANK_SIZE)
+        for(s32 i = (cart->binary.size - 1) / TIC_BANK_SIZE; i >= 0; --i, ptr += TIC_BANK_SIZE)
         {
             buffer = saveFixedChunk(buffer, CHUNK_BINARY, ptr, MIN(remaining, TIC_BANK_SIZE), i);
             remaining -= TIC_BANK_SIZE;
@@ -392,16 +392,19 @@ s32 tic_cart_save(const tic_cartridge* cart, u8* buffer)
     const char* terminator = memchr(cart->code.data, 0, TIC_CODE_SIZE);
     const s32 codeSize = terminator ? (s32)(terminator - cart->code.data) : TIC_CODE_SIZE;
 
-    ptr = cart->code.data;
-    s32 codeLeft = codeSize;
-    for(s32 i = codeSize / TIC_BANK_SIZE; i >= 0; --i, ptr += TIC_BANK_SIZE)
+    if(codeSize)
     {
-        buffer = saveFixedChunk(buffer, CHUNK_CODE, ptr, MIN(codeLeft, TIC_BANK_SIZE), i);
-        codeLeft -= TIC_BANK_SIZE;
+        ptr = cart->code.data;
+        s32 codeLeft = codeSize;
+        for(s32 i = (codeSize - 1) / TIC_BANK_SIZE; i >= 0; --i, ptr += TIC_BANK_SIZE)
+        {
+            buffer = saveFixedChunk(buffer, CHUNK_CODE, ptr, MIN(codeLeft, TIC_BANK_SIZE), i);
+            codeLeft -= TIC_BANK_SIZE;
+        }
     }
 
     if(cart->lang)
-        SAVE_CHUNK(CHUNK_LANG, cart->lang, 0);
+        buffer = SAVE_CHUNK(CHUNK_LANG, cart->lang, 0);
 
 #undef SAVE_CHUNK
 
